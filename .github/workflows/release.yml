@@ -1,0 +1,108 @@
+name: release
+
+# App release: push a tag like sample-v1.0.0 (see README). The tag names the app and its version;
+# the version must match apps/<id>/app.json, the .kapp is built, signed and attached to the
+# release, and catalog/index.json is committed to main — that file is what the board fetches.
+on:
+  push:
+    tags:
+      - '*-v*.*.*'
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag matches the app version
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! [[ "$tag" =~ ^(.+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::the tag must be <app>-vX.Y.Z, not '$tag'"
+            exit 1
+          fi
+          app="${BASH_REMATCH[1]}"
+          version="${BASH_REMATCH[2]}"
+          manifest="apps/${app}/app.json"
+          if [ ! -f "$manifest" ]; then
+            echo "::error::no ${manifest}: the tag names an app that does not exist"
+            exit 1
+          fi
+          have=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$manifest")
+          if [ "$have" != "$version" ]; then
+            echo "::error::${manifest} has version '${have}', the tag says '${version}'"
+            exit 1
+          fi
+          echo "APP=$app" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Releasing ${app} ${version}"
+
+      - name: Install zig 0.14.0
+        run: |
+          curl -fsSL https://ziglang.org/download/0.14.0/zig-linux-x86_64-0.14.0.tar.xz \
+            -o "$RUNNER_TEMP/zig.tar.xz"
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-linux-x86_64-0.14.0" >> "$GITHUB_PATH"
+
+      - name: Restore the signing key
+        env:
+          STORE_PRIVATE_KEY: ${{ secrets.STORE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$STORE_PRIVATE_KEY" ]; then
+            echo "::error::the STORE_PRIVATE_KEY secret is empty or missing"
+            exit 1
+          fi
+          mkdir -p keys
+          printf '%s\n' "$STORE_PRIVATE_KEY" > keys/store_private.pem
+          chmod 600 keys/store_private.pem
+
+      - name: Build, sign and add to the catalog
+        run: python3 tools/build_apps.py --dir "apps/$APP" --catalog
+
+      - name: Release notes
+        run: |
+          python3 - "$APP" > release_notes.md <<'EOF'
+          import json, sys
+          entry = next(a for a in json.load(open("catalog/index.json"))["apps"] if a["id"] == sys.argv[1])
+          print(entry["summary"])
+          print()
+          print(f"- версия {entry['version']}, API {entry['api']}, {entry['size']} байт")
+          print(f"- sha256 `{entry['sha256']}`")
+          if entry["changelog"]:
+              print()
+              print(entry["changelog"])
+          EOF
+          cat release_notes.md
+
+      - name: Create the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ env.APP }} v${{ env.VERSION }}
+          body_path: release_notes.md
+          files: dist/${{ env.APP }}.kapp
+
+      - name: Commit the catalog to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp catalog/index.json "$RUNNER_TEMP/index.json"
+          git restore catalog/index.json
+          git fetch origin main
+          git checkout main
+          cp "$RUNNER_TEMP/index.json" catalog/index.json
+          git add catalog/index.json
+          if git diff --cached --quiet; then
+            echo "catalog is already up to date"
+            exit 0
+          fi
+          git commit -m "catalog: ${GITHUB_REF_NAME} [skip ci]"
+          git push origin main
