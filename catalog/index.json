@@ -19,7 +19,7 @@
       "name": "Пример",
       "version": "1.0.0",
       "api": 2,
-      "summary": "Пример внешнего приложения: сеть, настройки, события",
+      "summary": "Сеть, свои настройки и события системы",
       "icon_url": "https://raw.githubusercontent.com/pijng/kvadra-apps/main/catalog/icons/sample.rgb",
       "size": 52875,
       "url": "https://github.com/pijng/kvadra-apps/releases/download/sample-v1.0.0/sample.kapp",
