@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-07T21:15:19Z",
+  "updated": "2026-12-07T21:16:14Z",
   "apps": [
     {
       "id": "orb",
@@ -8,7 +8,7 @@
       "version": "1.0.0",
       "api": 2,
       "summary": "Анимированный орб со состояниями",
-      "size": 26950,
+      "size": 26949,
       "url": "https://github.com/pijng/kvadra-apps/releases/download/orb-v1.0.0/orb.kapp",
       "sha256": "c5cf8fde082380f7118d2b30cb0cbd0e96dd54ab20f5c6580695c7be8d2d2a72",
       "changelog": ""
