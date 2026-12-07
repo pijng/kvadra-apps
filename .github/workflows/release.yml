@@ -95,11 +95,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp catalog/index.json "$RUNNER_TEMP/index.json"
+          mkdir -p "$RUNNER_TEMP/icons"
+          cp -a catalog/icons/. "$RUNNER_TEMP/icons/"
           git restore catalog/index.json
+          rm -rf catalog/icons
           git fetch origin main
           git checkout main
           cp "$RUNNER_TEMP/index.json" catalog/index.json
-          git add catalog/index.json
+          mkdir -p catalog/icons
+          cp -a "$RUNNER_TEMP/icons/." catalog/icons/
+          git add catalog
           if git diff --cached --quiet; then
             echo "catalog is already up to date"
             exit 0

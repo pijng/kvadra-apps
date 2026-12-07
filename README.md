@@ -18,6 +18,9 @@
 - `catalog/index.json` — каталог для платы, отдаётся как
   `https://raw.githubusercontent.com/<owner>/kvadra-apps/main/catalog/index.json`; CI коммитит его
   в `main` при каждом релизе. Сами пакеты — в GitHub Releases (`<id>-vX.Y.Z`).
+- `catalog/icons/<id>.rgb` — иконка приложения (KVCI, RGB565), копируется из `apps/<id>/icon.rgb`
+  при сборке с `--catalog`; ссылка на неё есть в записи `icon_url`, и плата показывает иконку в
+  магазине ещё до установки приложения.
 
 ## Новое приложение
 

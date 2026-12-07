@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-07T21:16:16Z",
+  "updated": "2026-12-07T22:06:17Z",
   "apps": [
     {
       "id": "orb",
@@ -8,7 +8,8 @@
       "version": "1.0.0",
       "api": 2,
       "summary": "Анимированный орб со состояниями",
-      "size": 26950,
+      "icon_url": "https://raw.githubusercontent.com/pijng/kvadra-apps/main/catalog/icons/orb.rgb",
+      "size": 26949,
       "url": "https://github.com/pijng/kvadra-apps/releases/download/orb-v1.0.0/orb.kapp",
       "sha256": "c5cf8fde082380f7118d2b30cb0cbd0e96dd54ab20f5c6580695c7be8d2d2a72",
       "changelog": ""
@@ -19,6 +20,7 @@
       "version": "1.0.0",
       "api": 2,
       "summary": "Пример внешнего приложения: сеть, настройки, события",
+      "icon_url": "https://raw.githubusercontent.com/pijng/kvadra-apps/main/catalog/icons/sample.rgb",
       "size": 52875,
       "url": "https://github.com/pijng/kvadra-apps/releases/download/sample-v1.0.0/sample.kapp",
       "sha256": "f6011086ea30bc45446b5d895f2e12e5503d27f5896b8c55d27e697c451d4256",

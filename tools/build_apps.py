@@ -14,7 +14,9 @@ CI has no firmware checkout; --firmware PATH re-derives it from a real firmware 
 ../waveshare, used when it looks like one).
 
 A tag release passes --catalog: the built packages replace their entries in catalog/index.json,
-entries for apps not built in this run are kept, and the list is sorted by id.
+entries for apps not built in this run are kept, and the list is sorted by id. An app's icon.rgb
+is also copied to catalog/icons/<id>.rgb and its entry gets an icon_url, so the store can show
+the icon before the app is installed.
 """
 import argparse
 import hashlib
@@ -32,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS = os.path.join(ROOT, "apps")
 DIST = os.path.join(ROOT, "dist")
 CATALOG = os.path.join(ROOT, "catalog/index.json")
+ICONS = os.path.join(ROOT, "catalog/icons")
 FIRMWARE = os.path.join(os.path.dirname(ROOT), "waveshare")
 DEFAULT_KEY = os.path.join(ROOT, "keys/store_private.pem")
 
@@ -258,6 +261,17 @@ def repo_owner(explicit):
     return m.group(1) if m else "pijng"
 
 
+def publish_icons(icons):
+    """icons: {id: path or None}; copy to catalog/icons/<id>.rgb, drop the file when the app has none"""
+    os.makedirs(ICONS, exist_ok=True)
+    for app_id, icon in icons.items():
+        dest = os.path.join(ICONS, f"{app_id}.rgb")
+        if icon:
+            shutil.copyfile(icon, dest)
+        elif os.path.isfile(dest):
+            os.remove(dest)
+
+
 def update_catalog(built):
     """built: {id: entry}; keep unbuilt entries, sort by id, write catalog/index.json"""
     apps = {}
@@ -324,6 +338,7 @@ def main():
 
     owner = repo_owner(args.owner)
     built = {}
+    icons = {}
     with tempfile.TemporaryDirectory() as tmp:
         for app in names:
             src = os.path.join(apps_dir, app)
@@ -334,20 +349,29 @@ def main():
             size = os.path.getsize(path)
             print(f"{app}: v{manifest['version']}, {size} bytes, sha256 {digest}, "
                   f"signature {sig_len} bytes -> {os.path.relpath(path, ROOT)}")
-            built[app] = {
+            icon = os.path.join(src, "icon.rgb")
+            icons[app] = icon if os.path.isfile(icon) else None
+            entry = {
                 "id": app,
                 "name": manifest["name"],
                 "version": manifest["version"],
                 "api": manifest["api"],
                 "summary": manifest["summary"],
+            }
+            if icons[app]:
+                entry["icon_url"] = (f"https://raw.githubusercontent.com/{owner}/kvadra-apps/"
+                                     f"main/catalog/icons/{app}.rgb")
+            entry.update({
                 "size": size,
                 "url": f"https://github.com/{owner}/kvadra-apps/releases/download/"
                        f"{app}-v{manifest['version']}/{app}.kapp",
                 "sha256": digest,
                 "changelog": manifest.get("changelog", ""),
-            }
+            })
+            built[app] = entry
 
     if args.catalog:
+        publish_icons(icons)
         update_catalog(built)
 
 
